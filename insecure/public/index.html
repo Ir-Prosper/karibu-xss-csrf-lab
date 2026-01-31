@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+  <head>
+    <!-- PAGE TITLE AND BOOTSTRAP CSS IMPORT -->
+    <title>Karibu Groceries (Insecure)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+     rel="stylesheet"/>
+  </head>
+  <body class="container py-4">
+    
+    <!-- SECTION: PRODUCT REVIEWS FORM -->
+    <h3>Product Reviews (Insecure)</h3>
+    <form id="reviewForm">
+      <input class="form-control mb-2" id="reviewText" placeholder="Write a review"/>
+      <button class="btn btn-danger">Submit Review</button>
+    </form>
+    
+    <div id="reviews" class="mt-4"></div>
+    <hr/>
+
+    <!-- SECTION: CHECKOUT FORM -->
+    <!-- THIS FORM POSTS DIRECTLY TO /api/checkout WITHOUT ANY CSRF PROTECTION -->
+    <h3>Checkout (Insecure)</h3>
+    <form action="/api/checkout" method="POST">
+      <input type="hidden" name="totalPrice" value="500000"/>
+      <button class="btn btn-warning">Pay Now</button>
+    </form>
+
+    <!-- JAVASCRIPT SECTION -->
+    <script>
+      // EVENT LISTENER FOR REVIEW FORM SUBMISSION
+      // PREVENTS DEFAULT FORM BEHAVIOR AND SENDS DATA TO /api/reviews
+      document.getElementById("reviewForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await fetch("/api/reviews", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            productId: "1",
+            reviewText: document.getElementById("reviewText").value
+          })
+        });
+        // AFTER SUBMISSION, RELOAD REVIEWS
+        loadReviews();
+      });
+
+      // FUNCTION TO LOAD REVIEWS FROM SERVER
+      async function loadReviews() {
+        const res = await fetch("/api/reviews/1");
+        const reviews = await res.json();
+        document.getElementById("reviews").innerHTML = "";
+        
+        // ❌ VULNERABLE DISPLAY
+        // REVIEWS ARE INSERTED USING innerHTML, WHICH EXECUTES ANY EMBEDDED SCRIPT
+        // THIS IS WHERE XSS CAN OCCUR IF USER INPUT CONTAINS <script> TAGS
+        reviews.forEach(r => {
+          document.getElementById("reviews").innerHTML +=
+            `<div class="border p-2 mb-2">${r.text}</div>`;
+        });
+      }
+
+      // INITIAL LOAD OF REVIEWS WHEN PAGE OPENS
+      loadReviews();
+    </script>
+  </body>
+</html>

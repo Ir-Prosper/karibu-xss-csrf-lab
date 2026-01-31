@@ -1,0 +1,14 @@
+# DEPENDENCIES
+node_modules/
+
+# LOG FILES
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ENVIRONMENT VARIABLES
+.env
+
+# OS FILES
+.DS_Store
+Thumbs.db

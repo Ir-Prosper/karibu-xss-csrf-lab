@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+  <head>
+    <!-- PAGE TITLE AND BOOTSTRAP CSS IMPORT -->
+    <!-- DEFINES DOCUMENT TYPE AS HTML5 AND LOADS BOOTSTRAP FOR STYLING -->
+    <title>Karibu Groceries (Secure)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  </head>
+  <body class="container py-4">
+    
+    <!-- SECTION: PRODUCT REVIEWS FORM -->
+    <!-- USER CAN SUBMIT A REVIEW SAFELY -->
+    <h3>Product Reviews (Secure)</h3>
+    <form id="reviewForm">
+      <!-- INPUT FIELD FOR REVIEW TEXT -->
+      <input class="form-control mb-2" id="reviewText" placeholder="Write a review"/>
+      <!-- SUBMIT BUTTON -->
+      <button class="btn btn-success">Submit Review</button>
+    </form>
+    
+    <!-- CONTAINER TO DISPLAY REVIEWS -->
+    <div id="reviews" class="mt-4"></div>
+    <hr/>
+
+    <!-- SECTION: CHECKOUT FORM -->
+    <!-- THIS FORM POSTS TO /api/checkout WITH A CSRF TOKEN -->
+    <h3>Checkout (Secure)</h3>
+    <form id="checkoutForm" method="POST" action="/api/checkout">
+      <!-- HIDDEN FIELD WITH PRICE VALUE -->
+      <input type="hidden" name="totalPrice" value="500000"/>
+      <!-- HIDDEN FIELD FOR CSRF TOKEN -->
+      <input type="hidden" id="csrfToken" name="_csrf"/>
+      <!-- SUBMIT BUTTON -->
+      <button class="btn btn-warning">Pay Now</button>
+    </form>
+
+    <!-- JAVASCRIPT SECTION -->
+    <script>
+      // EVENT LISTENER FOR REVIEW FORM SUBMISSION
+      // PREVENTS DEFAULT FORM BEHAVIOR AND SENDS DATA TO /api/reviews
+      document.getElementById("reviewForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await fetch("/api/reviews", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            productId: "1",
+            reviewText: document.getElementById("reviewText").value
+          })
+        });
+        // AFTER SUBMISSION, RELOAD REVIEWS
+        loadReviews();
+      });
+
+      // FUNCTION TO LOAD REVIEWS FROM SERVER
+      async function loadReviews() {
+        const res = await fetch("/api/reviews/1");
+        const reviews = await res.json();
+        document.getElementById("reviews").innerHTML = "";
+        
+        // ✅ SAFE DISPLAY
+        // REVIEWS ARE INSERTED USING textContent, WHICH TREATS INPUT AS PLAIN TEXT
+        // THIS PREVENTS EXECUTION OF MALICIOUS SCRIPTS (BLOCKS XSS)
+        reviews.forEach(r => {
+          const div = document.createElement("div");
+          div.className = "border p-2 mb-2";
+          div.textContent = r.text;
+          document.getElementById("reviews").appendChild(div);
+        });
+      }
+
+      // ✅ FETCH CSRF TOKEN
+      // REQUESTS A TOKEN FROM /api/csrf-token AND INSERTS IT INTO THE HIDDEN FIELD
+      // THIS TOKEN IS REQUIRED TO VALIDATE CHECKOUT REQUESTS
+      async function setCsrfToken() {
+        const res = await fetch('/api/csrf-token');
+        const data = await res.json();
+        document.getElementById('csrfToken').value = data.csrfToken;
+      }
+
+      // INITIALIZE PAGE BY FETCHING CSRF TOKEN AND LOADING REVIEWS
+      setCsrfToken();
+      loadReviews();
+    </script>
+  </body>
+</html>
